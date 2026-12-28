@@ -18,5 +18,9 @@ if (C.depoimentos.length) {
   $('#depoimentos').hidden = false;
   $('#depoimentos .grade').append(...C.depoimentos.map((d) => { const f = document.createElement('figure'), t = document.createElement('blockquote'), n = document.createElement('figcaption'); f.className = 'cartao'; t.textContent = d.texto; n.textContent = d.nome; f.append(t, n); return f; }));
 }
-const video = $('#video'), tocar = $('#tocar'); tocar.onclick = () => { video.controls = true; video.play(); }; video.onplay = () => { tocar.hidden = true; };
+// cada amostra só carrega e toca quando aparece na tela
+const amostras = $$('[data-amostra]'), pausar = $('#pausar'), naTela = new Set(); let parado = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function acertar() { for (const v of amostras) if (naTela.has(v) && !parado) v.play().catch(() => {}); else v.pause(); pausar.textContent = parado ? 'Tocar vídeos' : 'Pausar vídeos'; }
+const olho = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) naTela.add(e.target); else naTela.delete(e.target); acertar(); }, { rootMargin: '120px' });
+for (const v of amostras) { v.muted = true; olho.observe(v); } pausar.onclick = () => { parado = !parado; acertar(); };
 $('#abrir-privacidade').onclick = () => $('#privacidade').showModal();
