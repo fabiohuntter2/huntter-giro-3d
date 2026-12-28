@@ -18,9 +18,15 @@ if (C.depoimentos.length) {
   $('#depoimentos').hidden = false;
   $('#depoimentos .grade').append(...C.depoimentos.map((d) => { const f = document.createElement('figure'), t = document.createElement('blockquote'), n = document.createElement('figcaption'); f.className = 'cartao'; t.textContent = d.texto; n.textContent = d.nome; f.append(t, n); return f; }));
 }
-// cada amostra só carrega e toca quando aparece na tela
+// cada vídeo só carrega e toca quando aparece na tela; se o aparelho não deixar tocar sozinho, aparece o botão de tocar e o primeiro toque na página libera todos
 const amostras = $$('[data-amostra]'), pausar = $('#pausar'), naTela = new Set(); let parado = matchMedia('(prefers-reduced-motion: reduce)').matches;
-function acertar() { for (const v of amostras) if (naTela.has(v) && !parado) v.play().catch(() => {}); else v.pause(); pausar.textContent = parado ? 'Tocar vídeos' : 'Pausar vídeos'; }
+const espera = (v, sim) => v.parentElement.classList.toggle('espera', sim);
+function acertar() {
+  for (const v of amostras) { if (parado) { v.pause(); espera(v, true); } else if (naTela.has(v)) { if (v.paused) v.play().catch((e) => { if (e.name === 'NotAllowedError') espera(v, true); }); } else v.pause(); }
+  pausar.textContent = parado ? 'Tocar vídeos' : 'Pausar vídeos';
+}
 const olho = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) naTela.add(e.target); else naTela.delete(e.target); acertar(); }, { rootMargin: '120px' });
-for (const v of amostras) { v.muted = true; olho.observe(v); } pausar.onclick = () => { parado = !parado; acertar(); };
+for (const v of amostras) { v.muted = true; v.onplaying = () => espera(v, false); v.onclick = () => { if (v.paused) { parado = false; acertar(); } }; olho.observe(v); }
+pausar.onclick = () => { parado = !parado; acertar(); };
+for (const t of ['touchend', 'click']) document.addEventListener(t, () => { if (!parado && $('.espera')) acertar(); }, { passive: true });
 $('#abrir-privacidade').onclick = () => $('#privacidade').showModal();
